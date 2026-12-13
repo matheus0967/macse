@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "macse"
+version = "1.0.0"
+description = "MACSE — Multi-Agent Collaborative Software Engineering"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+macse = "macse.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
