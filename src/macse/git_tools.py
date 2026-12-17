@@ -61,9 +61,9 @@ class GitRepo:
 
     def _git(self, *args: str, check: bool = True) -> subprocess.CompletedProcess:
         argv = ["git", "-C", str(self.root), *args]
-        # check_command inspects argv[1] as subcommand; validate the
-        # effective subcommand form instead.
-        check_command(["git", *args])
+        # Validate the exact command that will run; check_command skips
+        # git global options such as -C to find the real subcommand.
+        check_command(argv)
         proc = subprocess.run(
             argv, shell=False, capture_output=True, text=True, timeout=120
         )

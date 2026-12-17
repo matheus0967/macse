@@ -47,6 +47,42 @@ class Phase4Test(unittest.TestCase):
         with self.assertRaises(SecurityError):
             check_command(["git", "push", "origin", "HEAD:main"])
 
+    def test_command_guard_cannot_be_bypassed(self):
+        # Legitimate commands stay allowed, including git global options
+        # before the subcommand and versioned/Windows Python names.
+        check_command(["git", "-C", "/tmp/repo", "status"])
+        check_command(["git", "--no-pager", "log", "--oneline"])
+        check_command(["git", "push", "-u", "origin", "feature/main-fix"])
+        check_command(["git", "push", "origin", "HEAD:refs/heads/feature/x"])
+        check_command(["python3.12", "-m", "unittest"])
+        check_command(["python.exe", "-m", "unittest"])
+
+        blocked = [
+            # Global options must not hide the real subcommand.
+            ["git", "-C", "/tmp/repo", "push", "--force", "origin", "main"],
+            ["git", "-c", "x=y", "reset", "--hard"],
+            ["git", "--git-dir=/tmp/repo/.git", "clean", "-fdx"],
+            # Force spelled other ways: lease value, combined -uf, and
+            # the "+" refspec prefix.
+            ["git", "push", "--force-with-lease=feature/x",
+             "origin", "feature/x"],
+            ["git", "push", "-uf", "origin", "feature/x"],
+            ["git", "push", "origin", "+HEAD:feature/x"],
+            # Protected destination written in full, deleted, or swept
+            # up by --all/--mirror.
+            ["git", "push", "origin", "HEAD:refs/heads/main"],
+            ["git", "push", "origin", ":master"],
+            ["git", "push", "--all", "origin"],
+            ["git", "push", "--mirror", "origin"],
+            # Only real Python names are the allowed interpreter.
+            ["python-evil", "-c", "print(1)"],
+            ["pythonfoo"],
+        ]
+        for argv in blocked:
+            with self.subTest(argv=argv):
+                with self.assertRaises(SecurityError):
+                    check_command(argv)
+
     def test_agents_cannot_commit_on_main(self):
         repo = GitRepo(self.workspace)
         repo.init()
